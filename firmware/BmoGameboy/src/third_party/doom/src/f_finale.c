@@ -67,7 +67,7 @@ typedef struct
     char *text;
 } textscreen_t;
 
-static textscreen_t textscreens[] =
+static const textscreen_t textscreens[] =
 {
     { doom,      1, 8,  "FLOOR4_8",  E1TEXT},
     { doom,      2, 8,  "SFLR6_1",   E2TEXT},
@@ -129,18 +129,19 @@ void F_StartFinale (void)
 
     for (i=0; i<arrlen(textscreens); ++i)
     {
-        textscreen_t *screen = &textscreens[i];
+        const textscreen_t *screen = &textscreens[i];
+        int screen_level = screen->level;
 
         // Hack for Chex Quest
 
         if (gameversion == exe_chex && screen->mission == doom)
         {
-            screen->level = 5;
+            screen_level = 5;
         }
 
         if (logical_gamemission == screen->mission
          && (logical_gamemission != doom || gameepisode == screen->episode)
-         && gamemap == screen->level)
+         && gamemap == screen_level)
         {
             finaletext = screen->text;
             finaleflat = screen->background;

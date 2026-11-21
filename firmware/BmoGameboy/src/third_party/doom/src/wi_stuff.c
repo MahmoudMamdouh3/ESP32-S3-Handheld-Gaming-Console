@@ -224,7 +224,9 @@ static point_t lnodes[NUMEPISODES][NUMMAPS] =
      0, { NULL, NULL, NULL }, 0, 0, 0, 0 }
 
 
-static anim_t epsd0animinfo[] =
+#include "doom_psram.h"
+
+static const anim_t s_epsd0animinfo_init[] =
 {
     ANIM(ANIM_ALWAYS, TICRATE/3, 3, 224, 104, 0),
     ANIM(ANIM_ALWAYS, TICRATE/3, 3, 184, 160, 0),
@@ -238,7 +240,7 @@ static anim_t epsd0animinfo[] =
     ANIM(ANIM_ALWAYS, TICRATE/3, 3, 64, 24, 0),
 };
 
-static anim_t epsd1animinfo[] =
+static const anim_t s_epsd1animinfo_init[] =
 {
     ANIM(ANIM_LEVEL, TICRATE/3, 1, 128, 136, 1),
     ANIM(ANIM_LEVEL, TICRATE/3, 1, 128, 136, 2),
@@ -251,7 +253,7 @@ static anim_t epsd1animinfo[] =
     ANIM(ANIM_LEVEL, TICRATE/3, 1, 128, 136, 8),
 };
 
-static anim_t epsd2animinfo[] =
+static const anim_t s_epsd2animinfo_init[] =
 {
     ANIM(ANIM_ALWAYS, TICRATE/3, 3, 104, 168, 0),
     ANIM(ANIM_ALWAYS, TICRATE/3, 3, 40, 136, 0),
@@ -261,19 +263,43 @@ static anim_t epsd2animinfo[] =
     ANIM(ANIM_ALWAYS, TICRATE/4, 3, 40, 0, 0),
 };
 
-static int NUMANIMS[NUMEPISODES] =
+static const int NUMANIMS[NUMEPISODES] =
 {
-    arrlen(epsd0animinfo),
-    arrlen(epsd1animinfo),
-    arrlen(epsd2animinfo),
+    arrlen(s_epsd0animinfo_init),
+    arrlen(s_epsd1animinfo_init),
+    arrlen(s_epsd2animinfo_init),
 };
 
 static anim_t *anims[NUMEPISODES] =
 {
-    epsd0animinfo,
-    epsd1animinfo,
-    epsd2animinfo
+    NULL,
+    NULL,
+    NULL
 };
+
+void WI_AllocPSRAM(void)
+{
+    WI_FreePSRAM();
+    anims[0] = (anim_t*)Doom_MallocPSRAM(sizeof(s_epsd0animinfo_init));
+    if (anims[0] != NULL) memcpy(anims[0], s_epsd0animinfo_init, sizeof(s_epsd0animinfo_init));
+    anims[1] = (anim_t*)Doom_MallocPSRAM(sizeof(s_epsd1animinfo_init));
+    if (anims[1] != NULL) memcpy(anims[1], s_epsd1animinfo_init, sizeof(s_epsd1animinfo_init));
+    anims[2] = (anim_t*)Doom_MallocPSRAM(sizeof(s_epsd2animinfo_init));
+    if (anims[2] != NULL) memcpy(anims[2], s_epsd2animinfo_init, sizeof(s_epsd2animinfo_init));
+}
+
+void WI_FreePSRAM(void)
+{
+    int i;
+    for (i = 0; i < NUMEPISODES; ++i)
+    {
+        if (anims[i] != NULL)
+        {
+            Doom_FreePSRAM(anims[i]);
+            anims[i] = NULL;
+        }
+    }
+}
 
 
 //

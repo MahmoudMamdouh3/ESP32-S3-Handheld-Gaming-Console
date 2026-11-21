@@ -28,8 +28,9 @@
 #include "info.h"
 
 #include "p_mobj.h"
+#include "doom_psram.h"
 
-char *sprnames[] = {
+const char *const sprnames[] = {
     "TROO","SHTG","PUNG","PISG","PISF","SHTF","SHT2","CHGG","CHGF","MISG",
     "MISF","SAWG","PLSG","PLSF","BFGG","BFGF","BLUD","PUFF","BAL1","BAL2",
     "PLSS","PLSE","MISL","BFS1","BFE1","BFE2","TFOG","IFOG","PLAY","POSS",
@@ -124,7 +125,7 @@ void A_SpawnFly();
 void A_BrainExplode();
 
 
-state_t	states[NUMSTATES] = {
+static const state_t	s_states_init[NUMSTATES] = {
     {SPR_TROO,0,-1,{NULL},S_NULL,0,0},	// S_NULL
     {SPR_SHTG,4,0,{A_Light0},S_NULL,0,0},	// S_LIGHTDONE
     {SPR_PUNG,0,1,{A_WeaponReady},S_PUNCH,0,0},	// S_PUNCH
@@ -1095,7 +1096,7 @@ state_t	states[NUMSTATES] = {
 };
 
 
-mobjinfo_t mobjinfo[NUMMOBJTYPES] = {
+static const mobjinfo_t s_mobjinfo_init[NUMMOBJTYPES] = {
 
     {		// MT_PLAYER
 	-1,		// doomednum
@@ -4659,4 +4660,36 @@ mobjinfo_t mobjinfo[NUMMOBJTYPES] = {
 	S_NULL		// raisestate
     }
 };
+
+state_t* states = NULL;
+mobjinfo_t* mobjinfo = NULL;
+
+void Info_AllocPSRAM(void)
+{
+    Info_FreePSRAM();
+    states = (state_t*)Doom_MallocPSRAM(sizeof(s_states_init));
+    if (states != NULL)
+    {
+        memcpy(states, s_states_init, sizeof(s_states_init));
+    }
+    mobjinfo = (mobjinfo_t*)Doom_MallocPSRAM(sizeof(s_mobjinfo_init));
+    if (mobjinfo != NULL)
+    {
+        memcpy(mobjinfo, s_mobjinfo_init, sizeof(s_mobjinfo_init));
+    }
+}
+
+void Info_FreePSRAM(void)
+{
+    if (states != NULL)
+    {
+        Doom_FreePSRAM(states);
+        states = NULL;
+    }
+    if (mobjinfo != NULL)
+    {
+        Doom_FreePSRAM(mobjinfo);
+        mobjinfo = NULL;
+    }
+}
 

@@ -41,13 +41,13 @@ Defined cleanly in [`tools/tasks/__init__.py`](../tools/tasks/__init__.py) and c
 
 | Profile | Extra Preprocessor Flags | Output Build Directory | Platforms & Licensing Status | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| `default` | *(none; inherits `feature_flags.h` defaults)* | `build/target-compile/` | All `15` platforms (`BMO_ENABLE_DOOM=1`, `BMO_EXPERIMENTAL_CORES=1`); personal local use only (`GPL` + `NC`, see [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)) | Standard full-feature handheld image (`3,275,568 B` App, `185,456 B` DRAM, `TARGET_COMPILED`) |
-| `no-doom` | `-DBMO_ENABLE_DOOM=0` | `build/profile-no-doom/` | `14` console cores without DOOM (`~90 KiB` DRAM saved); personal local use only | Cuts DOOM `.bss`/data zone static overhead (`95,136 B` DRAM) |
-| `mit` | `-DBMO_EXPERIMENTAL_CORES=0 -DBMO_ENABLE_DOOM=0` | `build/profile-mit/` | `GB`, `GBC`, `NES` (`Peanut-GB`, `Walnut-CGB`, `agnes` — **`MIT` only**) | **Only redistributable CI/Release binary** (`878,688 B` App, `69,504 B` DRAM) |
+| `default` | *(none; inherits `feature_flags.h` defaults)* | `build/target-compile/` | All `15` platforms (`BMO_ENABLE_DOOM=1`, `BMO_EXPERIMENTAL_CORES=1`); personal local use only (`GPL` + `NC`, see [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)) | Standard full-feature handheld image (`3,283,088 B` App, `114,864 B` DRAM, `TARGET_COMPILED`) |
+| `no-doom` | `-DBMO_ENABLE_DOOM=0` | `build/profile-no-doom/` | `14` console cores without DOOM (`~17 KiB` DRAM saved); personal local use only | Excludes DOOM binary (`3,005,872 B` App, `97,552 B` DRAM) |
+| `mit` | `-DBMO_EXPERIMENTAL_CORES=0 -DBMO_ENABLE_DOOM=0` | `build/profile-mit/` | `GB`, `GBC`, `NES` (`Peanut-GB`, `Walnut-CGB`, `agnes` — **`MIT` only**) | **Only redistributable CI/Release binary** (`884,752 B` App, `71,920 B` DRAM) |
 | `audio-compile-only` | `-DFEATURE_AUDIO=1 -DBMO_HARDWARE_CONFIRMED_AUDIO=1` | `build/profile-audio-compile-only/` | Compile-only hardware-stop verification (no I2S DAC fitted; do **not** flash) | Prevents I2S code rot while keeping hardware hard stop `0` |
 | `battery-compile-only` | `-DFEATURE_BATTERY_MONITOR=1 -DBMO_HARDWARE_CONFIRMED_BATTERY=1` | `build/profile-battery-compile-only/` | Compile-only hardware-stop verification (no GPIO 1 divider fitted; do **not** flash) | Prevents ADC battery code rot while keeping hardware hard stop `0` |
 | `debug-log-compile-only` | `-DLOG_LEVEL=LOG_LEVEL_DEBUG` | `build/profile-debug-log-compile-only/` | Verbose serial debug macros (`[DEBUG]`) compiled | Deep serial diagnostics during bench bring-up |
-| `profiler-compile-only` | `-DBMO_PROFILE=1` | `build/profile-profiler-compile-only/` | Activates Core 0/1 zone timers & `600`-sample PSRAM ring (`185,472 B` DRAM) | `BMO_PROFILE=1` serial CSV & Diagnostics Frame Profiler captures |
+| `profiler-compile-only` | `-DBMO_PROFILE=1` | `build/profile-profiler-compile-only/` | Activates Core 0/1 zone timers & `600`-sample PSRAM ring (`114,896 B` DRAM) | `BMO_PROFILE=1` serial CSV & Diagnostics Frame Profiler captures |
 
 ---
 

@@ -34,12 +34,13 @@
 // State.
 #include "doomstat.h"
 #include "r_state.h"
+#include "doom_psram.h"
 
 
 //
 // CHANGE THE TEXTURE OF A WALL SWITCH TO ITS OPPOSITE
 //
-switchlist_t alphSwitchList[] =
+static const switchlist_t alphSwitchList[] =
 {
     // Doom shareware episode 1 switches
     {"SW1BRCOM",	"SW2BRCOM",	1},
@@ -90,9 +91,26 @@ switchlist_t alphSwitchList[] =
     {"\0",		"\0",		0}
 };
 
-int		switchlist[MAXSWITCHES * 2];
+int*		switchlist = NULL;
 int		numswitches;
 button_t        buttonlist[MAXBUTTONS];
+
+void P_SwitchAllocPSRAM(void)
+{
+    P_SwitchFreePSRAM();
+    switchlist = (int*)Doom_CallocPSRAM(MAXSWITCHES * 2, sizeof(int));
+    numswitches = 0;
+}
+
+void P_SwitchFreePSRAM(void)
+{
+    if (switchlist != NULL)
+    {
+        Doom_FreePSRAM(switchlist);
+        switchlist = NULL;
+    }
+    numswitches = 0;
+}
 
 //
 // P_InitSwitchList

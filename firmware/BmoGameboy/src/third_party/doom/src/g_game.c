@@ -147,7 +147,24 @@ int             testcontrols_mousespeed;
  
 wbstartstruct_t wminfo;               	// parms for world map / intermission 
  
-byte		consistancy[MAXPLAYERS][BACKUPTICS]; 
+#include "doom_psram.h"
+
+byte		(*consistancy)[BACKUPTICS] = NULL;
+
+void G_GameAllocPSRAM(void)
+{
+    G_GameFreePSRAM();
+    consistancy = (byte (*)[BACKUPTICS])Doom_CallocPSRAM(MAXPLAYERS, BACKUPTICS);
+}
+
+void G_GameFreePSRAM(void)
+{
+    if (consistancy != NULL)
+    {
+        Doom_FreePSRAM(consistancy);
+        consistancy = NULL;
+    }
+}
  
 #define MAXPLMOVE		(forwardmove[1]) 
  

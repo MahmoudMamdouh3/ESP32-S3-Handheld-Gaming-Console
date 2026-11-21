@@ -75,9 +75,11 @@ typedef struct
 
 
 
+#include "doom_psram.h"
+
 #define MAXANIMS                32
 
-extern anim_t	anims[MAXANIMS];
+extern anim_t*	anims;
 extern anim_t*	lastanim;
 
 //
@@ -93,7 +95,7 @@ extern anim_t*	lastanim;
 //  and end entry, in the order found in
 //  the WAD file.
 //
-animdef_t		animdefs[] =
+static const animdef_t	animdefs[] =
 {
     {false,	"NUKAGE3",	"NUKAGE1",	8},
     {false,	"FWATER4",	"FWATER1",	8},
@@ -126,8 +128,25 @@ animdef_t		animdefs[] =
     {-1,        "",             "",             0},
 };
 
-anim_t		anims[MAXANIMS];
+anim_t*		anims = NULL;
 anim_t*		lastanim;
+
+void P_SpecAllocPSRAM(void)
+{
+    P_SpecFreePSRAM();
+    anims = (anim_t*)Doom_CallocPSRAM(MAXANIMS, sizeof(anim_t));
+    lastanim = anims;
+}
+
+void P_SpecFreePSRAM(void)
+{
+    if (anims != NULL)
+    {
+        Doom_FreePSRAM(anims);
+        anims = NULL;
+    }
+    lastanim = NULL;
+}
 
 
 //

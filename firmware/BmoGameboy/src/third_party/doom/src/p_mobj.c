@@ -564,8 +564,31 @@ P_SpawnMobj
 //
 // P_RemoveMobj
 //
-mapthing_t	itemrespawnque[ITEMQUESIZE];
-int		itemrespawntime[ITEMQUESIZE];
+#include "doom_psram.h"
+
+mapthing_t*	itemrespawnque = NULL;
+int*		itemrespawntime = NULL;
+
+void P_MobjAllocPSRAM(void)
+{
+    P_MobjFreePSRAM();
+    itemrespawnque = (mapthing_t*)Doom_CallocPSRAM(ITEMQUESIZE, sizeof(mapthing_t));
+    itemrespawntime = (int*)Doom_CallocPSRAM(ITEMQUESIZE, sizeof(int));
+}
+
+void P_MobjFreePSRAM(void)
+{
+    if (itemrespawnque != NULL)
+    {
+        Doom_FreePSRAM(itemrespawnque);
+        itemrespawnque = NULL;
+    }
+    if (itemrespawntime != NULL)
+    {
+        Doom_FreePSRAM(itemrespawntime);
+        itemrespawntime = NULL;
+    }
+}
 int		iquehead;
 int		iquetail;
 

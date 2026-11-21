@@ -536,8 +536,27 @@ P_BlockThingsIterator
 //
 // INTERCEPT ROUTINES
 //
-intercept_t	intercepts[MAXINTERCEPTS];
+#include "doom_psram.h"
+
+intercept_t*	intercepts = NULL;
 intercept_t*	intercept_p;
+
+void P_MapUtlAllocPSRAM(void)
+{
+    P_MapUtlFreePSRAM();
+    intercepts = (intercept_t*)Doom_CallocPSRAM(MAXINTERCEPTS, sizeof(intercept_t));
+    intercept_p = intercepts;
+}
+
+void P_MapUtlFreePSRAM(void)
+{
+    if (intercepts != NULL)
+    {
+        Doom_FreePSRAM(intercepts);
+        intercepts = NULL;
+    }
+    intercept_p = NULL;
+}
 
 divline_t 	trace;
 boolean 	earlyout;

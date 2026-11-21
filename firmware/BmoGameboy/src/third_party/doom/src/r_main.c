@@ -34,27 +34,81 @@
 
 #include "r_local.h"
 #include "r_sky.h"
+#include "doom_psram.h"
 
-extern void* Doom_MallocPSRAM(size_t size);
 extern visplane_t* visplanes;
 extern short* openings;
 extern vissprite_t* vissprites;
 extern drawseg_t* drawsegs;
 extern byte** ylookup;
 extern int* columnofs;
+extern int* spanstart;
+extern int* spanstop;
+extern fixed_t* cachedheight;
+extern fixed_t* cacheddistance;
+extern fixed_t* cachedxstep;
+extern fixed_t* cachedystep;
+extern spriteframe_t* sprtemp;
+extern short* clipbot;
+extern short* cliptop;
+
+void R_FreePSRAM(void) {
+    if (visplanes) { Doom_FreePSRAM(visplanes); visplanes = NULL; }
+    if (openings) { Doom_FreePSRAM(openings); openings = NULL; }
+    if (viewangletox) { Doom_FreePSRAM(viewangletox); viewangletox = NULL; }
+    if (xtoviewangle) { Doom_FreePSRAM(xtoviewangle); xtoviewangle = NULL; }
+    if (vissprites) { Doom_FreePSRAM(vissprites); vissprites = NULL; }
+    if (drawsegs) { Doom_FreePSRAM(drawsegs); drawsegs = NULL; }
+    if (scalelight) { Doom_FreePSRAM(scalelight); scalelight = NULL; }
+    if (scalelightfixed) { Doom_FreePSRAM(scalelightfixed); scalelightfixed = NULL; }
+    if (zlight) { Doom_FreePSRAM(zlight); zlight = NULL; }
+    if (ylookup) { Doom_FreePSRAM(ylookup); ylookup = NULL; }
+    if (columnofs) { Doom_FreePSRAM(columnofs); columnofs = NULL; }
+    if (floorclip) { Doom_FreePSRAM(floorclip); floorclip = NULL; }
+    if (ceilingclip) { Doom_FreePSRAM(ceilingclip); ceilingclip = NULL; }
+    if (spanstart) { Doom_FreePSRAM(spanstart); spanstart = NULL; }
+    if (spanstop) { Doom_FreePSRAM(spanstop); spanstop = NULL; }
+    if (yslope) { Doom_FreePSRAM(yslope); yslope = NULL; }
+    if (distscale) { Doom_FreePSRAM(distscale); distscale = NULL; }
+    if (cachedheight) { Doom_FreePSRAM(cachedheight); cachedheight = NULL; }
+    if (cacheddistance) { Doom_FreePSRAM(cacheddistance); cacheddistance = NULL; }
+    if (cachedxstep) { Doom_FreePSRAM(cachedxstep); cachedxstep = NULL; }
+    if (cachedystep) { Doom_FreePSRAM(cachedystep); cachedystep = NULL; }
+    if (negonearray) { Doom_FreePSRAM(negonearray); negonearray = NULL; }
+    if (screenheightarray) { Doom_FreePSRAM(screenheightarray); screenheightarray = NULL; }
+    if (sprtemp) { Doom_FreePSRAM(sprtemp); sprtemp = NULL; }
+    if (clipbot) { Doom_FreePSRAM(clipbot); clipbot = NULL; }
+    if (cliptop) { Doom_FreePSRAM(cliptop); cliptop = NULL; }
+}
 
 void R_AllocatePSRAM(void) {
-    visplanes = (visplane_t*)Doom_MallocPSRAM(128 * sizeof(visplane_t));
-    openings = (short*)Doom_MallocPSRAM(SCREENWIDTH * 64 * sizeof(short));
-    viewangletox = (int*)Doom_MallocPSRAM((FINEANGLES/2) * sizeof(int));
-    xtoviewangle = (angle_t*)Doom_MallocPSRAM((SCREENWIDTH+1) * sizeof(angle_t));
-    vissprites = (vissprite_t*)Doom_MallocPSRAM(128 * sizeof(vissprite_t));
-    drawsegs = (drawseg_t*)Doom_MallocPSRAM(256 * sizeof(drawseg_t));
-    scalelight = (lighttable_t* (*)[MAXLIGHTSCALE])Doom_MallocPSRAM(LIGHTLEVELS * MAXLIGHTSCALE * sizeof(lighttable_t*));
-    scalelightfixed = (lighttable_t**)Doom_MallocPSRAM(MAXLIGHTSCALE * sizeof(lighttable_t*));
-    zlight = (lighttable_t* (*)[MAXLIGHTZ])Doom_MallocPSRAM(LIGHTLEVELS * MAXLIGHTZ * sizeof(lighttable_t*));
-    ylookup = (byte**)Doom_MallocPSRAM(832 * sizeof(byte*));
-    columnofs = (int*)Doom_MallocPSRAM(1120 * sizeof(int));
+    R_FreePSRAM();
+    visplanes = (visplane_t*)Doom_CallocPSRAM(128, sizeof(visplane_t));
+    openings = (short*)Doom_CallocPSRAM(SCREENWIDTH * 64, sizeof(short));
+    viewangletox = (int*)Doom_CallocPSRAM(FINEANGLES/2, sizeof(int));
+    xtoviewangle = (angle_t*)Doom_CallocPSRAM(SCREENWIDTH+1, sizeof(angle_t));
+    vissprites = (vissprite_t*)Doom_CallocPSRAM(128, sizeof(vissprite_t));
+    drawsegs = (drawseg_t*)Doom_CallocPSRAM(256, sizeof(drawseg_t));
+    scalelight = (lighttable_t* (*)[MAXLIGHTSCALE])Doom_CallocPSRAM(LIGHTLEVELS * MAXLIGHTSCALE, sizeof(lighttable_t*));
+    scalelightfixed = (lighttable_t**)Doom_CallocPSRAM(MAXLIGHTSCALE, sizeof(lighttable_t*));
+    zlight = (lighttable_t* (*)[MAXLIGHTZ])Doom_CallocPSRAM(LIGHTLEVELS * MAXLIGHTZ, sizeof(lighttable_t*));
+    ylookup = (byte**)Doom_CallocPSRAM(832, sizeof(byte*));
+    columnofs = (int*)Doom_CallocPSRAM(1120, sizeof(int));
+    floorclip = (short*)Doom_CallocPSRAM(SCREENWIDTH, sizeof(short));
+    ceilingclip = (short*)Doom_CallocPSRAM(SCREENWIDTH, sizeof(short));
+    spanstart = (int*)Doom_CallocPSRAM(SCREENHEIGHT, sizeof(int));
+    spanstop = (int*)Doom_CallocPSRAM(SCREENHEIGHT, sizeof(int));
+    yslope = (fixed_t*)Doom_CallocPSRAM(SCREENHEIGHT, sizeof(fixed_t));
+    distscale = (fixed_t*)Doom_CallocPSRAM(SCREENWIDTH, sizeof(fixed_t));
+    cachedheight = (fixed_t*)Doom_CallocPSRAM(SCREENHEIGHT, sizeof(fixed_t));
+    cacheddistance = (fixed_t*)Doom_CallocPSRAM(SCREENHEIGHT, sizeof(fixed_t));
+    cachedxstep = (fixed_t*)Doom_CallocPSRAM(SCREENHEIGHT, sizeof(fixed_t));
+    cachedystep = (fixed_t*)Doom_CallocPSRAM(SCREENHEIGHT, sizeof(fixed_t));
+    negonearray = (short*)Doom_CallocPSRAM(SCREENWIDTH, sizeof(short));
+    screenheightarray = (short*)Doom_CallocPSRAM(SCREENWIDTH, sizeof(short));
+    sprtemp = (spriteframe_t*)Doom_CallocPSRAM(29, sizeof(spriteframe_t));
+    clipbot = (short*)Doom_CallocPSRAM(SCREENWIDTH, sizeof(short));
+    cliptop = (short*)Doom_CallocPSRAM(SCREENWIDTH, sizeof(short));
 }
 
 

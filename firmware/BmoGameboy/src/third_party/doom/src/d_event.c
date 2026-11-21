@@ -21,12 +21,32 @@
 
 #include <stdlib.h>
 #include "d_event.h"
+#include "doom_psram.h"
 
 #define MAXEVENTS 64
 
-static event_t events[MAXEVENTS];
+static event_t* events = NULL;
 static int eventhead;
 static int eventtail;
+
+void D_EventAllocPSRAM(void)
+{
+    D_EventFreePSRAM();
+    events = (event_t*)Doom_CallocPSRAM(MAXEVENTS, sizeof(event_t));
+    eventhead = 0;
+    eventtail = 0;
+}
+
+void D_EventFreePSRAM(void)
+{
+    if (events != NULL)
+    {
+        Doom_FreePSRAM(events);
+        events = NULL;
+    }
+    eventhead = 0;
+    eventtail = 0;
+}
 
 //
 // D_PostEvent
@@ -34,6 +54,7 @@ static int eventtail;
 //
 void D_PostEvent (event_t* ev)
 {
+    if (events == NULL) return;
     events[eventhead] = *ev;
     eventhead = (eventhead + 1) % MAXEVENTS;
 }
@@ -46,7 +67,7 @@ event_t *D_PopEvent(void)
 
     // No more events waiting.
 
-    if (eventtail == eventhead)
+    if (events == NULL || eventtail == eventhead)
     {
         return NULL;
     }

@@ -34,7 +34,6 @@ constexpr TickType_t kDisplayIdlePollTicks = pdMS_TO_TICKS(250);
 constexpr TickType_t kDisplayCmdTimeoutTicks = pdMS_TO_TICKS(1000);
 constexpr TickType_t kDisplayWaitTimeoutTicks = pdMS_TO_TICKS(1000);
 
-uint16_t __attribute__((aligned(4))) s_nesRowBuf[256];
 #if BMO_ENABLE_DOOM
 struct color {
   uint32_t b : 8;
@@ -44,9 +43,9 @@ struct color {
 };
 extern "C" struct color colors[256];
 
-uint16_t __attribute__((aligned(4))) s_doomLineBuf[320];
 uint16_t s_doomPalette[256];
 uint32_t s_doomPaletteSignature = 0U;
+uint32_t s_doomPaletteEpoch = 1U;
 #endif
 
 enum LastFrameFormat : uint8_t { FRAME_FMT_NONE = 0, FRAME_FMT_RAW16, FRAME_FMT_NES8, FRAME_FMT_DOOM8 };
@@ -113,55 +112,24 @@ void packGameGearWindow(const uint16_t* smsFramebuffer, uint16_t* dst) {
 }
 
 void streamNesPixelsLocked(const uint8_t* nesFb) {
-  SpiArbiter::ScopedLock spiLock;
-  tft.startWrite();
-  tft.setAddrWindow(32, 0, 256, 240);
-  uint32_t* out32 = reinterpret_cast<uint32_t*>(s_nesRowBuf);
-  for (int y = 0; y < 240; ++y) {
-    const uint8_t* inRow = &nesFb[y * 256];
-    for (int x = 0; x < 256; x += 4) {
-      const uint16_t p0 = DisplayEmu::NES_PALETTE[inRow[x] & 0x3F];
-      const uint16_t p1 = DisplayEmu::NES_PALETTE[inRow[x + 1] & 0x3F];
-      const uint16_t p2 = DisplayEmu::NES_PALETTE[inRow[x + 2] & 0x3F];
-      const uint16_t p3 = DisplayEmu::NES_PALETTE[inRow[x + 3] & 0x3F];
-      out32[x >> 1] = static_cast<uint32_t>(p0) | (static_cast<uint32_t>(p1) << 16);
-      out32[(x >> 1) + 1] = static_cast<uint32_t>(p2) | (static_cast<uint32_t>(p3) << 16);
-    }
-    SPI.writeBytes(reinterpret_cast<const uint8_t*>(s_nesRowBuf), 256 * 2);
-  }
-  tft.endWrite();
+  BmoDisplayDriver::pushIndexed8DirtyLocked(32, 0, 256, 240, nesFb, DisplayEmu::NES_PALETTE, 0x3FU, 0U);
 }
 
 #if BMO_ENABLE_DOOM
 void streamDoomPixelsLocked(const uint8_t* cmap) {
-  Ui::rebuildDoomPaletteIfChanged(colors, s_doomPalette, s_doomPaletteSignature, 256U);
-  SpiArbiter::ScopedLock spiLock;
-  tft.startWrite();
-  tft.setAddrWindow(0, 20, 320, 200);
-  uint32_t* out32 = reinterpret_cast<uint32_t*>(s_doomLineBuf);
-  for (int y = 0; y < 200; ++y) {
-    const uint8_t* inRow = &cmap[y * 320];
-    for (int x = 0; x < 320; x += 4) {
-      const uint16_t p0 = s_doomPalette[inRow[x]];
-      const uint16_t p1 = s_doomPalette[inRow[x + 1]];
-      const uint16_t p2 = s_doomPalette[inRow[x + 2]];
-      const uint16_t p3 = s_doomPalette[inRow[x + 3]];
-      out32[x >> 1] = static_cast<uint32_t>(p0) | (static_cast<uint32_t>(p1) << 16);
-      out32[(x >> 1) + 1] = static_cast<uint32_t>(p2) | (static_cast<uint32_t>(p3) << 16);
-    }
-    SPI.writeBytes(reinterpret_cast<const uint8_t*>(s_doomLineBuf), 320 * 2);
+  if (Ui::rebuildDoomPaletteIfChanged(colors, s_doomPalette, s_doomPaletteSignature, 256U)) {
+    ++s_doomPaletteEpoch;
   }
-  tft.endWrite();
+  BmoDisplayDriver::pushIndexed8DirtyLocked(0, 20, 320, 200, cmap, s_doomPalette, 0xFFU, s_doomPaletteEpoch);
 }
 #endif
 
 void executeDisplayCmd(const DisplayTaskCmd& cmd) {
   if (!cmd.buffer) return;
   if (cmd.type == CMD_PUSH_CANVAS || cmd.type == CMD_PUSH_FULLSCREEN) {
-    BmoDisplayDriver::pushWindowLocked(0, 0, 320, 240, static_cast<const uint16_t*>(cmd.buffer), 320U * 240U * 2U);
+    BmoDisplayDriver::pushWindowDirtyLocked(0, 0, 320, 240, static_cast<const uint16_t*>(cmd.buffer));
   } else if (cmd.type == CMD_STREAM_RAW16) {
-    BmoDisplayDriver::pushWindowLocked(cmd.x, cmd.y, cmd.w, cmd.h, static_cast<const uint16_t*>(cmd.buffer),
-                                       static_cast<size_t>(cmd.w) * static_cast<size_t>(cmd.h) * 2U);
+    BmoDisplayDriver::pushWindowDirtyLocked(cmd.x, cmd.y, cmd.w, cmd.h, static_cast<const uint16_t*>(cmd.buffer));
   } else if (cmd.type == CMD_STREAM_NES) {
     streamNesPixelsLocked(static_cast<const uint8_t*>(cmd.buffer));
 #if BMO_ENABLE_DOOM
@@ -435,11 +403,8 @@ void DisplayEmu::streamPicoFrame(const uint16_t* pico_framebuffer) {
 namespace {
 
 void streamCenteredRawFrame(const uint16_t* fb, int width, int height, int fallbackW, int fallbackH) {
-  const int w = (width > 0 && width <= TFT_WIDTH) ? width : fallbackW;
-  const int h = (height > 0 && height <= TFT_HEIGHT) ? height : fallbackH;
-  const int x = (TFT_WIDTH - w) / 2;
-  const int y = (TFT_HEIGHT - h) / 2;
-  DisplayEmu::streamRawFrameAsync(fb, x, y, w, h);
+  const BmoDisplay::Viewport vp = BmoDisplay::computeCenteredViewport(width, height, fallbackW, fallbackH);
+  DisplayEmu::streamRawFrameAsync(fb, vp.x, vp.y, vp.w, vp.h);
 }
 
 } // namespace
@@ -520,26 +485,33 @@ bool DisplayEmu::toggleBezel() {
   return s_bezelEnabled;
 }
 
+namespace {
+
+void convertLastRaw8Frame(int pixelCount, const uint16_t* palette, uint8_t mask) {
+  uint16_t* convBuf =
+      reinterpret_cast<uint16_t*>((s_lastRaw8Ptr == s_asyncEmuBuf[0]) ? s_asyncEmuBuf[1] : s_asyncEmuBuf[0]);
+  for (int i = 0; i < pixelCount; ++i) {
+    convBuf[i] = palette[s_lastRaw8Ptr[i] & mask];
+  }
+  s_lastFramePtr = convBuf;
+  s_lastFrameFmt = FRAME_FMT_RAW16;
+}
+
+} // namespace
+
 const uint16_t* DisplayEmu::getLastFramebuffer(int* outWidth, int* outHeight) {
   waitForDisplay();
   if (outWidth) *outWidth = s_lastFrameW;
   if (outHeight) *outHeight = s_lastFrameH;
 
-  if (s_lastFrameFmt == FRAME_FMT_NES8 && s_lastRaw8Ptr && s_asyncEmuBuf[0] && s_asyncEmuBuf[1]) {
-    uint16_t* convBuf =
-        reinterpret_cast<uint16_t*>((s_lastRaw8Ptr == s_asyncEmuBuf[0]) ? s_asyncEmuBuf[1] : s_asyncEmuBuf[0]);
-    for (int i = 0; i < 256 * 240; ++i)
-      convBuf[i] = NES_PALETTE[s_lastRaw8Ptr[i] & 0x3F];
-    s_lastFramePtr = convBuf;
-    s_lastFrameFmt = FRAME_FMT_RAW16;
+  if (!s_lastRaw8Ptr || !s_asyncEmuBuf[0] || !s_asyncEmuBuf[1]) {
+    return s_lastFramePtr;
+  }
+  if (s_lastFrameFmt == FRAME_FMT_NES8) {
+    convertLastRaw8Frame(256 * 240, NES_PALETTE, 0x3FU);
 #if BMO_ENABLE_DOOM
-  } else if (s_lastFrameFmt == FRAME_FMT_DOOM8 && s_lastRaw8Ptr && s_asyncEmuBuf[0] && s_asyncEmuBuf[1]) {
-    uint16_t* convBuf =
-        reinterpret_cast<uint16_t*>((s_lastRaw8Ptr == s_asyncEmuBuf[0]) ? s_asyncEmuBuf[1] : s_asyncEmuBuf[0]);
-    for (int i = 0; i < 320 * 200; ++i)
-      convBuf[i] = s_doomPalette[s_lastRaw8Ptr[i]];
-    s_lastFramePtr = convBuf;
-    s_lastFrameFmt = FRAME_FMT_RAW16;
+  } else if (s_lastFrameFmt == FRAME_FMT_DOOM8) {
+    convertLastRaw8Frame(320 * 200, s_doomPalette, 0xFFU);
 #endif
   }
   return s_lastFramePtr;

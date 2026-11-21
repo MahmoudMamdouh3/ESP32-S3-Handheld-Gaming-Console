@@ -59,10 +59,10 @@ Compact structural map for AI agents and contributors. Regenerate via `python sc
 | [`firmware/BmoGameboy/src/ui/bmo_face_renderer.cpp`](../../firmware/BmoGameboy/src/ui/bmo_face_renderer.cpp) | `344` | Scanline SDF rasterizer, AABB culling, and particle compositing |
 | [`firmware/BmoGameboy/src/ui/bmo_face_sdf.cpp`](../../firmware/BmoGameboy/src/ui/bmo_face_sdf.cpp) | `11` | SDF primitive evaluation and expression target tables |
 | [`firmware/BmoGameboy/src/ui/console_catalog.h`](../../firmware/BmoGameboy/src/ui/console_catalog.h) | `167` | 15-platform metadata catalog, file extensions, and badge themes |
-| [`firmware/BmoGameboy/src/ui/display_driver.cpp`](../../firmware/BmoGameboy/src/ui/display_driver.cpp) | `149` | ST7789 SPI initialization and internal-DRAM DMA bounce strip blitter |
-| [`firmware/BmoGameboy/src/ui/display_pipeline.cpp`](../../firmware/BmoGameboy/src/ui/display_pipeline.cpp) | `607` | Core 0/1 atomic display worker queue, palette cache, and scalers |
+| [`firmware/BmoGameboy/src/ui/display_driver.cpp`](../../firmware/BmoGameboy/src/ui/display_driver.cpp) | `453` | ST7789 SPI initialization and internal-DRAM DMA bounce strip blitter |
+| [`firmware/BmoGameboy/src/ui/display_pipeline.cpp`](../../firmware/BmoGameboy/src/ui/display_pipeline.cpp) | `579` | Core 0/1 atomic display worker queue, palette cache, and scalers |
 | [`firmware/BmoGameboy/src/ui/theme.h`](../../firmware/BmoGameboy/src/ui/theme.h) | `129` | Canonical BGR565 wire-swapped color tokens and spacing constants |
-| [`firmware/BmoGameboy/src/ui/ui_diagnostics.cpp`](../../firmware/BmoGameboy/src/ui/ui_diagnostics.cpp) | `198` | #include "display_internal.h" |
+| [`firmware/BmoGameboy/src/ui/ui_diagnostics.cpp`](../../firmware/BmoGameboy/src/ui/ui_diagnostics.cpp) | `200` | #include "display_driver.h" |
 | [`firmware/BmoGameboy/src/ui/ui_menus.cpp`](../../firmware/BmoGameboy/src/ui/ui_menus.cpp) | `648` | #include "display_internal.h" |
 | [`firmware/BmoGameboy/src/ui/ui_widgets.cpp`](../../firmware/BmoGameboy/src/ui/ui_widgets.cpp) | `377` | #include "display_internal.h" |
 | [`firmware/BmoGameboy/src/cores/core_registry.h`](../../firmware/BmoGameboy/src/cores/core_registry.h) | `216` | Static dispatch table mapping emulator indices 0..14 to C++ wrappers |

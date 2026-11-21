@@ -23,6 +23,7 @@
 
 #include "doomtype.h"
 #include "sounds.h"
+#include "doom_psram.h"
 
 //
 // Information about all the music
@@ -31,7 +32,7 @@
 #define MUSIC(name) \
     { name, 0, NULL, NULL }
 
-musicinfo_t S_music[] =
+static const musicinfo_t s_music_init[NUMMUSIC] =
 {
     MUSIC(NULL),
     MUSIC("e1m1"),
@@ -111,9 +112,9 @@ musicinfo_t S_music[] =
 #define SOUND(name, priority) \
   { NULL, name, priority, NULL, -1, -1, 0, 0, -1, NULL }
 #define SOUND_LINK(name, priority, link_id, pitch, volume) \
-  { NULL, name, priority, &S_sfx[link_id], pitch, volume, 0, 0, -1, NULL }
+  { NULL, name, priority, (sfxinfo_t*)&s_sfx_init[link_id], pitch, volume, 0, 0, -1, NULL }
 
-sfxinfo_t S_sfx[] =
+static const sfxinfo_t s_sfx_init[NUMSFX] =
 {
   // S_sfx[0] needs to be a dummy for odd reasons.
   SOUND("none",   0),
@@ -226,4 +227,45 @@ sfxinfo_t S_sfx[] =
   SOUND("skeatk", 70),
   SOUND("radio",  60),
 };
+
+musicinfo_t* S_music = NULL;
+sfxinfo_t* S_sfx = NULL;
+
+void Sounds_AllocPSRAM(void)
+{
+    int i;
+    Sounds_FreePSRAM();
+    S_music = (musicinfo_t*)Doom_MallocPSRAM(sizeof(s_music_init));
+    if (S_music != NULL)
+    {
+        memcpy(S_music, s_music_init, sizeof(s_music_init));
+    }
+    S_sfx = (sfxinfo_t*)Doom_MallocPSRAM(sizeof(s_sfx_init));
+    if (S_sfx != NULL)
+    {
+        memcpy(S_sfx, s_sfx_init, sizeof(s_sfx_init));
+        for (i = 0; i < NUMSFX; ++i)
+        {
+            if (s_sfx_init[i].link != NULL)
+            {
+                ptrdiff_t idx = (const sfxinfo_t*)s_sfx_init[i].link - s_sfx_init;
+                S_sfx[i].link = &S_sfx[idx];
+            }
+        }
+    }
+}
+
+void Sounds_FreePSRAM(void)
+{
+    if (S_music != NULL)
+    {
+        Doom_FreePSRAM(S_music);
+        S_music = NULL;
+    }
+    if (S_sfx != NULL)
+    {
+        Doom_FreePSRAM(S_sfx);
+        S_sfx = NULL;
+    }
+}
 

@@ -18,6 +18,7 @@
 #include "storage/sd_card.h"
 #include "ui/bmo_face.h"
 #include "ui/bmo_face_sdf.h"
+#include "ui/dirty_line_tracker.h"
 
 namespace {
 
@@ -331,6 +332,24 @@ double benchScreenshotEncode320x240() {
   });
 }
 
+double benchDirtyLinePlan320x240() {
+  BmoDisplay::DirtyLineTracker tracker;
+  BmoDisplay::DirtyBand bands[BmoDisplay::kMaxDirtyBands];
+  std::vector<uint16_t> fb(320U * 240U);
+  for (size_t i = 0; i < fb.size(); ++i) {
+    fb[i] = static_cast<uint16_t>((i * 2654435761U) >> 16);
+  }
+  // Seed baseline hashes so steady-state frame hits 50% dirty lines.
+  tracker.planDirtyBandsRgb565(0, 0, 320, 240, fb.data(), bands, BmoDisplay::kMaxDirtyBands);
+  return measureUsPerIter(5, 200, [&](int) {
+    for (int y = 0; y < 120; ++y) {
+      fb[static_cast<size_t>(y) * 320U + static_cast<size_t>(y)] ^= 0x0001U;
+    }
+    const size_t n = tracker.planDirtyBandsRgb565(0, 0, 320, 240, fb.data(), bands, BmoDisplay::kMaxDirtyBands);
+    g_sink ^= static_cast<uint64_t>(n) + static_cast<uint64_t>(tracker.stats().lastFrameDirtyLines);
+  });
+}
+
 } // namespace
 
 int main() {
@@ -346,6 +365,7 @@ int main() {
   const double mPicoNibble = benchPicoNibble60Frames();
   const double mProfiler = benchProfilerSummarize100();
   const double mScreenshot = benchScreenshotEncode320x240();
+  const double mDirtyLine = benchDirtyLinePlan320x240();
 
   printf("{\n");
   printf("  \"bmo_face_sdf_snapshot_320x240_us\": %.2f,\n", mFaceSnapshot);
@@ -358,6 +378,7 @@ int main() {
   printf("  \"pico_128x128_nibble_60frames_us\": %.2f,\n", mPicoNibble);
   printf("  \"profiler_summarize_600_us\": %.2f,\n", mProfiler);
   printf("  \"screenshot_encode_320x240_us\": %.2f,\n", mScreenshot);
+  printf("  \"dirty_line_plan_320x240_us\": %.2f,\n", mDirtyLine);
   printf("  \"sink\": %llu\n", static_cast<unsigned long long>(g_sink));
   printf("}\n");
   return 0;

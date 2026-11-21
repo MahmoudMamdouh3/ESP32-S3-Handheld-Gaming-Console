@@ -106,9 +106,11 @@ typedef struct
 #define CONFIG_VARIABLE_STRING(name) \
     CONFIG_VARIABLE_GENERIC(name, DEFAULT_STRING)
 
+#include "doom_psram.h"
+
 //! @begin_config_file default
 
-static default_t	doom_defaults_list[] =
+static const default_t	s_doom_defaults_init[] =
 {
     //!
     // Mouse sensitivity.  This value is used to multiply input mouse
@@ -674,14 +676,14 @@ static default_t	doom_defaults_list[] =
 
 static default_collection_t doom_defaults =
 {
-    doom_defaults_list,
-    arrlen(doom_defaults_list),
+    NULL,
+    arrlen(s_doom_defaults_init),
     NULL,
 };
 
 //! @begin_config_file extended
 
-static default_t extra_defaults_list[] =
+static const default_t s_extra_defaults_init[] =
 {
     //!
     // @game heretic hexen strife
@@ -1553,16 +1555,50 @@ static default_t extra_defaults_list[] =
 
 static default_collection_t extra_defaults =
 {
-    extra_defaults_list,
-    arrlen(extra_defaults_list),
+    NULL,
+    arrlen(s_extra_defaults_init),
     NULL,
 };
+
+void M_ConfigAllocPSRAM(void)
+{
+    M_ConfigFreePSRAM();
+    doom_defaults.defaults = (default_t*)Doom_MallocPSRAM(sizeof(s_doom_defaults_init));
+    if (doom_defaults.defaults != NULL)
+    {
+        memcpy(doom_defaults.defaults, s_doom_defaults_init, sizeof(s_doom_defaults_init));
+    }
+    extra_defaults.defaults = (default_t*)Doom_MallocPSRAM(sizeof(s_extra_defaults_init));
+    if (extra_defaults.defaults != NULL)
+    {
+        memcpy(extra_defaults.defaults, s_extra_defaults_init, sizeof(s_extra_defaults_init));
+    }
+}
+
+void M_ConfigFreePSRAM(void)
+{
+    if (doom_defaults.defaults != NULL)
+    {
+        Doom_FreePSRAM(doom_defaults.defaults);
+        doom_defaults.defaults = NULL;
+    }
+    if (extra_defaults.defaults != NULL)
+    {
+        Doom_FreePSRAM(extra_defaults.defaults);
+        extra_defaults.defaults = NULL;
+    }
+}
 
 // Search a collection for a variable
 
 static default_t *SearchCollection(default_collection_t *collection, char *name)
 {
     int i;
+
+    if (collection->defaults == NULL)
+    {
+        return NULL;
+    }
 
     for (i=0; i<collection->numdefaults; ++i) 
     {

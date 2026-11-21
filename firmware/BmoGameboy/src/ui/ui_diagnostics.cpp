@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR GPL-2.0-or-later
+#include "display_driver.h"
 #include "display_internal.h"
 #include "../hal/battery.h"
 #include "../hal/config.h"
@@ -194,5 +195,6 @@ void DisplayEmu::drawSpiStressPattern(uint32_t spiClockHz, uint32_t frameNumber)
   menuCanvas->setCursor(104, 130);
   menuCanvas->printf("CLOCK: %u MHz", (unsigned int)(spiClockHz / 1000000U));
   drawFooter("LEFT/RIGHT CLOCK  |  A RETURN  |  B EXIT");
+  BmoDisplayDriver::invalidateDirtyCache();
   writeMenuCanvas();
 }
